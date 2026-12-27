@@ -20,6 +20,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Sukhumvit Set","Thonburi",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--r);min-height:44px;padding:0 14px;cursor:pointer}
 button:active{transform:scale(.98)}
+button[disabled]{opacity:.5}
 input{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:var(--r);height:44px;padding:0 12px;width:100%}
 .app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
 header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
@@ -35,13 +36,18 @@ aside .search{padding:10px}
 .item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;min-height:48px;padding:6px 10px;border-radius:8px}
 .item b{font-weight:600;min-width:46px}.item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item.sel{background:var(--sel)}
-.new{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--warn-bg);color:var(--warn)}
+.new{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-style:normal}
+.okmark{font-size:12px;color:var(--ok)}
 #detail{overflow:auto;padding:14px 18px 40px}
 .top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
 .top .icao{font-size:26px;font-weight:600}.sub{color:var(--muted);font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .stat{background:var(--soft);border-radius:var(--r);padding:8px 10px}.stat div:first-child{font-size:12px;color:var(--muted)}.stat div:last-child{font-weight:600}
 h3{font-size:15px;margin:16px 0 6px}
+.chartsHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 6px;flex-wrap:wrap}
+.chartsHead h3{margin:0}
+.store{border:2px solid var(--acc);color:var(--acc);min-height:40px}
+.store.done{border:1px solid var(--line);color:var(--ok)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-child{color:var(--muted);width:64px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -58,18 +64,30 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 #viewer.show{display:flex}
 #viewer .bar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
 #viewer .bar .t{flex:1;font-size:14px;min-width:120px}
-#pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;text-align:center}
-#pages canvas{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;touch-action:pan-x pan-y}
+#layer{transform-origin:0 0;width:max-content;min-width:100%}
+.pg{position:relative;margin:0 auto 12px;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.pg canvas.base{display:block;width:100%;height:100%}
+.pg canvas.hi{position:absolute;pointer-events:none}
 #shareBtn{border:2px solid var(--acc);color:var(--acc)}
-#shareBtn[disabled]{opacity:.5}
 .deskOnly{display:none}
 #scrim{display:none}
 /* settings */
 #settings{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
 #settings.show{display:flex}
-#settings .panel{background:var(--card);border-radius:14px;padding:16px;width:min(560px,100%);display:grid;gap:10px}
-#settings label{font-size:13px;color:var(--muted)}
+#settings .panel{background:var(--card);border-radius:14px;padding:16px;width:min(560px,100%);display:grid;gap:10px;max-height:92vh;overflow:auto}
+#settings label.f{font-size:13px;color:var(--muted)}
 #prog{font-size:13px;color:var(--muted);min-height:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#pick{border:1px solid var(--line);border-radius:var(--r);max-height:42vh;overflow:auto}
+#pick label{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 10px;border-top:1px solid var(--line);font-size:14px}
+#pick label:first-child{border-top:0}
+#pick input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+#pick b{font-weight:600;min-width:50px}
+#pick .cnt{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+#pick .cnt.ok{color:var(--ok)}#pick .cnt.warn{color:var(--warn)}
+#pickSum{font-size:13px;color:var(--muted);background:var(--soft);border-radius:var(--r);padding:8px 10px}
+#dlBtn{border:2px solid var(--acc);color:var(--acc)}
 @media (max-width:820px){
   main{grid-template-columns:1fr}
   aside{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);z-index:15;transform:translateX(-105%);transition:transform .2s;padding-top:env(safe-area-inset-top)}
@@ -111,17 +129,21 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
     <button id="dlChart" class="deskOnly" disabled>ดาวน์โหลด</button>
     <button id="printChart" class="deskOnly" disabled>พิมพ์</button>
   </div>
-  <div id="pages"></div>
+  <div id="pages"><div id="layer"></div></div>
 </div>
 
 <div id="settings" role="dialog" aria-label="ตั้งค่า">
   <div class="panel">
     <b>ตั้งค่าและอัปเดต</b>
-    <label for="api">ที่อยู่ Web app ของ Apps Script (ลงท้ายด้วย /exec)</label>
+    <label class="f" for="api">ที่อยู่ Web app ของ Apps Script (ลงท้ายด้วย /exec)</label>
     <input id="api" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <button id="syncBtn">อัปเดตข้อมูลสนามบิน</button>
-    <button id="dlBtn">ดาวน์โหลด chart ทั้งหมดเก็บในเครื่อง</button>
-    <button id="clearBtn">ลบ chart ที่เก็บไว้</button>
+    <b style="margin-top:6px">chart ที่เก็บในเครื่อง</b>
+    <div class="row"><button id="selAll">เลือกทั้งหมด</button><button id="selNone">ไม่เลือก</button></div>
+    <div id="pick"></div>
+    <div id="pickSum"></div>
+    <button id="dlBtn">ดาวน์โหลดที่เลือก</button>
+    <div class="sub">ที่ไม่ได้เลือกจะถูกลบออกจากเครื่อง · รอบ AIRAC ใหม่ให้กดปุ่มนี้อีกครั้ง จะโหลดเฉพาะ chart ที่เปลี่ยน</div>
     <div id="prog" aria-live="polite"></div>
     <button id="closeSet">ปิด</button>
   </div>
@@ -146,7 +168,7 @@ async function pdfjs() {
 const CAT = [['heli','VFR เฮลิคอปเตอร์'],['ad','Aerodrome'],['iac','Approach'],['vfr','VFR อากาศยานเล็ก'],['other','อื่น ๆ']];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DATA = null, CUR = null, OPEN_CAT = null, CACHED = new Set();
+let DATA = null, CUR = null, OPEN_CAT = null, CACHED = new Set(), SEL = new Set(), BUSY = null;
 
 /* ---------- IndexedDB ---------- */
 const db = new Promise((res, rej) => {
@@ -179,11 +201,6 @@ async function apiGet(params) {
   if (!j.ok) throw new Error(j.error || 'API error');
   return j;
 }
-function allPdfs(d) {
-  const s = new Set();
-  (d?.airports || []).forEach(a => (a.charts || []).forEach(c => c.pages.forEach(p => s.add(p.pdf))));
-  return [...s];
-}
 function b64Blob(b64) {
   const bin = atob(b64), buf = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
@@ -215,6 +232,32 @@ async function pool(items, n, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
+/* ดาวน์โหลดรายการ URL ครั้งละ 4 ไฟล์ พร้อมกัน 3 ชุด */
+async function downloadUrls(urls, onProg) {
+  const todo = urls.filter(u => !CACHED.has(u)), groups = [];
+  for (let i = 0; i < todo.length; i += 4) groups.push(todo.slice(i, i + 4)); // PDF บางไฟล์ใหญ่ถึง ~7 MB
+  let done = 0, fail = 0;
+  onProg && onProg(0, todo.length, 0);
+  await pool(groups, 3, async g => {
+    let got = {};
+    try { got = await fetchPdfs(g); } catch (e) {}
+    done += g.length; fail += g.filter(u => !got[u]).length;
+    onProg && onProg(done, todo.length, fail);
+  });
+  return { total: todo.length, fail };
+}
+
+/* ---------- การเลือก chart ที่เก็บในเครื่อง ---------- */
+function saveSel() { localStorage.setItem('aip_sel', JSON.stringify([...SEL])); }
+function pagesOf(a) { const s = new Set(); (a?.charts || []).forEach(c => c.pages.forEach(p => s.add(p.pdf))); return [...s]; }
+function apOf(icao) { return DATA?.airports.find(x => x.icao === icao); }
+function selectedPdfs() { const s = new Set(); SEL.forEach(i => pagesOf(apOf(i)).forEach(u => s.add(u))); return [...s]; }
+function haveOf(a) { return pagesOf(a).filter(u => CACHED.has(u)).length; }
+function sortedAirports() {
+  const rank = a => a.source === 'ENR' ? 0 : a.source === 'AIP' ? 1 : 2;
+  return DATA.airports.slice().sort((a, b) => rank(a) - rank(b) || a.icao.localeCompare(b.icao));
+}
+function label(a) { return a.source === 'ENR' ? 'ENR 6' : a.icao; }
 
 async function sync(quiet) {
   if (!api()) { if (!quiet) openSettings(); return; }
@@ -225,49 +268,58 @@ async function sync(quiet) {
     const old = DATA?.airac;
     DATA = d; await kvSet('data', d);
     render();
-    if (!quiet) prog.textContent = 'อัปเดตแล้ว: AIRAC ' + d.airac + ' · ' + d.airports.length + ' สนาม';
-    const missing = allPdfs(d).filter(u => !CACHED.has(u)).length;
-    if (old && old !== d.airac && missing) alert('มีรอบ AIRAC ใหม่ (' + d.airac + ') — กด ⚙︎ แล้ว "ดาวน์โหลด chart ทั้งหมด" ก่อนบิน');
+    if ($('#settings').classList.contains('show')) renderPick();
+    if (!quiet) prog.textContent = 'อัปเดตแล้ว: AIRAC ' + d.airac + ' · ' + d.airports.length + ' รายการ';
+    const missing = selectedPdfs().filter(u => !CACHED.has(u)).length;
+    if (old && old !== d.airac && missing) alert('มีรอบ AIRAC ใหม่ (' + d.airac + ') — chart ที่เลือกไว้เปลี่ยน ' + missing + ' หน้า\nกด ⚙︎ แล้ว "ดาวน์โหลดที่เลือก" ก่อนบิน');
   } catch (e) { if (!quiet) prog.textContent = 'อัปเดตไม่ได้: ' + e.message; }
 }
 
-async function downloadAll() {
-  if (!DATA) return;
-  const prog = $('#prog'), want = allPdfs(DATA);
-  try { await navigator.storage?.persist?.(); } catch (e) {}
-  const todo = want.filter(u => !CACHED.has(u));
-  const groups = [];
-  for (let i = 0; i < todo.length; i += 4) groups.push(todo.slice(i, i + 4)); // PDF บางไฟล์ใหญ่ถึง ~5 MB
-  let done = 0, fail = 0;
-  const t0 = Date.now();
-  prog.textContent = 'ดาวน์โหลด chart 0 / ' + todo.length;
-  await pool(groups, 3, async g => {
-    let got = {};
-    try { got = await fetchPdfs(g); } catch (e) {}
-    done += g.length; fail += g.filter(u => !got[u]).length;
-    prog.textContent = 'ดาวน์โหลด chart ' + done + ' / ' + todo.length + (fail ? ' (ไม่สำเร็จ ' + fail + ')' : '');
-  });
-  if (todo.length) console.log('download', todo.length, 'files in', Math.round((Date.now() - t0) / 1000), 's');
-  // ลบไฟล์ของรอบเก่าที่ไม่ใช้แล้ว
-  const keep = new Set(want);
+/* ลบไฟล์ที่ไม่ได้เลือกหรือเป็นรอบเก่า */
+async function prune() {
+  const keep = new Set(selectedPdfs());
   for (const k of await pdfKeys()) if (!keep.has(k)) { await pdfDel(k); CACHED.delete(k); }
-  prog.textContent = 'เสร็จแล้ว: เก็บในเครื่อง ' + want.filter(u => CACHED.has(u)).length + ' / ' + want.length + ' หน้า' + (fail ? ' · ไม่สำเร็จ ' + fail + ' (ลองอีกครั้ง)' : '');
-  render();
+}
+
+async function downloadSelected() {
+  if (!DATA || BUSY) return;
+  BUSY = 'all';
+  const prog = $('#prog');
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  const r = await downloadUrls(selectedPdfs(), (d, t, f) => { prog.textContent = 'ดาวน์โหลด chart ' + d + ' / ' + t + (f ? ' (ไม่สำเร็จ ' + f + ')' : ''); });
+  await prune();
+  const want = selectedPdfs();
+  prog.textContent = 'เสร็จแล้ว: เก็บในเครื่อง ' + want.filter(u => CACHED.has(u)).length + ' / ' + want.length + ' หน้า' + (r.fail ? ' · ไม่สำเร็จ ' + r.fail + ' (กดอีกครั้ง)' : '');
+  BUSY = null; render(); renderPick();
+}
+
+async function storeAirport(icao) {
+  if (BUSY) return;
+  const a = apOf(icao); if (!a) return;
+  BUSY = icao; SEL.add(icao); saveSel();
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  const btn = () => document.querySelector('[data-store="' + icao + '"]');
+  await downloadUrls(pagesOf(a), (d, t) => { const b = btn(); if (b) b.textContent = 'กำลังเก็บ ' + d + ' / ' + t; });
+  BUSY = null; render();
+}
+async function unstoreAirport(icao) {
+  if (BUSY) return;
+  SEL.delete(icao); saveSel();
+  await prune(); render();
 }
 
 /* ---------- Render ---------- */
 function render() {
   if (!DATA) return;
-  const cur = DATA.airac;
-  $('#airac').textContent = 'AIRAC มีผล ' + fmtDate(cur);
+  $('#airac').textContent = 'AIRAC มีผล ' + fmtDate(DATA.airac);
   $('#airac').className = 'pill ok';
   const days = Math.round((new Date(DATA.next + 'T00:00:00Z') - Date.now()) / 864e5);
   $('#next').textContent = 'รอบถัดไป ' + fmtDate(DATA.next) + (days >= 0 ? ' (อีก ' + days + ' วัน)' : '');
   if (days < 0) { $('#next').className = 'pill warn'; $('#next').textContent = 'เลยรอบ ' + fmtDate(DATA.next) + ' แล้ว — อัปเดตข้อมูล'; }
   else $('#next').className = 'pill';
-  const want = allPdfs(DATA), have = want.filter(u => CACHED.has(u)).length;
-  $('#off').textContent = 'ออฟไลน์ ' + have + '/' + want.length;
-  $('#off').className = 'pill' + (have === want.length && want.length ? ' ok' : ' warn');
+  const want = selectedPdfs(), have = want.filter(u => CACHED.has(u)).length;
+  if (!want.length) { $('#off').textContent = 'ยังไม่ได้เลือก chart เก็บในเครื่อง'; $('#off').className = 'pill warn'; }
+  else { $('#off').textContent = 'ออฟไลน์ ' + have + '/' + want.length; $('#off').className = 'pill' + (have === want.length ? ' ok' : ' warn'); }
   renderList();
   if (CUR) renderDetail(CUR);
 }
@@ -279,20 +331,43 @@ function fmtDate(s) {
 }
 function renderList() {
   const q = $('#q').value.trim().toUpperCase();
-  const ap = DATA.airports.slice().sort((a, b) => a.icao.localeCompare(b.icao))
-    .filter(a => !q || a.icao.includes(q) || (a.name || '').toUpperCase().includes(q));
-  const row = a => '<button class="item' + (a.icao === CUR ? ' sel' : '') + '" data-icao="' + esc(a.icao) + '"><b>' + esc(a.icao) +
-    '</b><span>' + esc(shortName(a.name)) + '</span>' + (a.changedIn && a.changedIn === DATA.airac ? '<i class="new">ใหม่</i>' : '') + '</button>';
-  const aip = ap.filter(a => a.source === 'AIP'), non = ap.filter(a => a.source !== 'AIP');
-  $('#list').innerHTML = '<div class="grp">AIP AD 2 · ' + aip.length + '</div>' + aip.map(row).join('') +
+  const ap = sortedAirports().filter(a => !q || a.icao.includes(q) || label(a).includes(q) || (a.name || '').toUpperCase().includes(q));
+  const row = a => {
+    const n = pagesOf(a).length, h = haveOf(a);
+    return '<button class="item' + (a.icao === CUR ? ' sel' : '') + '" data-icao="' + esc(a.icao) + '"><b>' + esc(label(a)) +
+      '</b><span>' + esc(shortName(a.name)) + '</span>' + (a.changedIn && a.changedIn === DATA.airac ? '<i class="new">ใหม่</i>' : '') +
+      (SEL.has(a.icao) && n && h === n ? '<i class="okmark" title="เก็บในเครื่องครบ">✓</i>' : '') + '</button>';
+  };
+  const enr = ap.filter(a => a.source === 'ENR'), aip = ap.filter(a => a.source === 'AIP'), non = ap.filter(a => a.source === 'NONAIP');
+  $('#list').innerHTML = (enr.length ? '<div class="grp">Enroute</div>' + enr.map(row).join('') : '') +
+    '<div class="grp">AIP AD 2 · ' + aip.length + '</div>' + aip.map(row).join('') +
     (non.length ? '<div class="grp">นอก AIP · ' + non.length + '</div>' + non.map(row).join('') : '');
 }
 function shortName(n) { return String(n || '').replace(/ International Airport| Intl| Airport/gi, '').replace(/^.*?\/\s*/, ''); }
 
+function storeButton(a) {
+  const n = pagesOf(a).length; if (!n) return '';
+  const h = haveOf(a);
+  if (BUSY === a.icao) return '<button class="store" data-store="' + esc(a.icao) + '" disabled>กำลังเก็บ…</button>';
+  if (SEL.has(a.icao) && h === n) return '<button class="store done" data-unstore="' + esc(a.icao) + '">✓ เก็บแล้ว ' + h + '/' + n + ' · ลบ</button>';
+  return '<button class="store" data-store="' + esc(a.icao) + '"' + (BUSY ? ' disabled' : '') + '>⬇︎ เก็บในเครื่อง (' + h + '/' + n + ')</button>';
+}
+function chartButton(c, i) {
+  return '<button class="chart" data-chart="' + i + '"><span>' + esc(chartName(c)) + '<br><small>' + esc(c.pages.map(p => p.page).join(', ')) + '</small></span>' +
+    '<span class="dot' + (c.pages.every(p => CACHED.has(p.pdf)) ? ' on' : '') + '" title="เก็บในเครื่อง"></span></button>';
+}
+
 function renderDetail(icao) {
-  const a = DATA.airports.find(x => x.icao === icao);
+  const a = apOf(icao);
   if (!a) return;
   const el = $('#detail');
+  if (a.source === 'ENR') {
+    el.innerHTML = '<div class="top"><div><span class="icao">ENR 6</span> <span class="sub">Enroute chart / WAC</span></div></div>' +
+      '<div class="chartsHead"><h3>Charts <span class="sub">· แตะเพื่อเปิด · ซูม 2 นิ้ว</span></h3>' + storeButton(a) + '</div>' +
+      '<div class="charts">' + a.charts.map(chartButton).join('') + '</div>' +
+      '<div class="box info">' + (a.changedIn ? 'มีการแก้ไขในรอบ AIRAC ' + esc(fmtDate(a.changedIn)) + ' · ' : '') + 'ข้อมูลจาก AIP Thailand ENR 6 รอบ ' + esc(fmtDate(DATA.airac)) + '</div>';
+    return;
+  }
   if (a.source !== 'AIP') {
     el.innerHTML = '<div class="top"><div><span class="icao">' + esc(a.icao) + '</span> <span class="sub">' + esc(a.name) + '</span></div>' +
       '<span class="pill">นอก AIP · ไม่ตรวจรอบ AIRAC</span></div>' +
@@ -311,72 +386,173 @@ function renderDetail(icao) {
     '<h3>ความถี่</h3>' + (a.freqs.length ? '' : '<div class="sub">AIP ระบุเป็น NIL</div>') + '<table>' + a.freqs.map(f => '<tr><td>' + esc(f.svc) + '</td><td><span class="mono">' + esc(f.freq) + '</span> <span class="sub">' + esc(f.call) + (f.hrs && f.hrs !== 'H24' ? ' · ' + esc(f.hrs) : '') + '</span></td></tr>').join('') + '</table>' +
     '<div class="two"><div><h3>ทางวิ่ง</h3>' + a.rwys.map(r => '<div class="mono">' + esc(r.rwy) + ' · ' + esc(r.dim) + ' ' + esc(r.surf) + '</div>').join('') + '</div>' +
     '<div><h3>NAVAID</h3>' + a.navs.filter(n => n.ident || /VOR|NDB/.test(n.type)).map(n => '<div class="mono">' + esc(n.type) + ' ' + esc(n.ident) + ' ' + esc(n.freq) + '</div>').join('') + '</div></div>';
-  h += '<h3>Charts <span class="sub">· แตะเพื่อเปิด</span></h3><div class="cats">' +
-    CAT.filter(([k]) => a.charts.some(c => c.cat === k)).map(([k, t]) =>
-      '<button class="cat ' + k + (OPEN_CAT === k ? ' open' : '') + '" data-cat="' + k + '">' + t + ' · ' + a.charts.filter(c => c.cat === k).length + '</button>').join('') + '</div>';
-  if (OPEN_CAT) {
-    h += '<div class="charts">' + a.charts.map((c, i) => c.cat !== OPEN_CAT ? '' :
-      '<button class="chart" data-chart="' + i + '"><span>' + esc(c.title.replace(/^.*?ICAO\s*-\s*/, '')) + '<br><small>' + esc(c.pages.map(p => p.page).join(', ')) + '</small></span>' +
-      '<span class="dot' + (c.pages.every(p => CACHED.has(p.pdf)) ? ' on' : '') + '" title="เก็บในเครื่อง"></span></button>').join('') + '</div>';
-  }
+  if (a.charts.length) {
+    h += '<div class="chartsHead"><h3>Charts <span class="sub">· แตะเพื่อเปิด</span></h3>' + storeButton(a) + '</div><div class="cats">' +
+      CAT.filter(([k]) => a.charts.some(c => c.cat === k)).map(([k, t]) =>
+        '<button class="cat ' + k + (OPEN_CAT === k ? ' open' : '') + '" data-cat="' + k + '">' + t + ' · ' + a.charts.filter(c => c.cat === k).length + '</button>').join('') + '</div>';
+    if (OPEN_CAT) h += '<div class="charts">' + a.charts.map((c, i) => c.cat !== OPEN_CAT ? '' : chartButton(c, i)).join('') + '</div>';
+  } else h += '<h3>Charts</h3><div class="sub">AIP ไม่มี chart ของสนามนี้</div>';
   if (a.mismatch) h += '<div class="box warn">⚠︎ ไม่ตรงกับ Sheet AllCoordinateRTP: ' + esc(a.mismatch) + '</div>';
   h += '<div class="box info">' + (a.changedIn ? 'มีการแก้ไขในรอบ AIRAC ' + esc(fmtDate(a.changedIn)) + ' · ' : '') + 'ข้อมูลจาก AIP Thailand AD 2-' + esc(a.icao) + ' รอบ ' + esc(fmtDate(DATA.airac)) + '</div>';
   el.innerHTML = h;
 }
 function stat(k, v) { return '<div class="stat"><div>' + k + '</div><div>' + esc(v || '-') + '</div></div>'; }
 
-/* ---------- Viewer ---------- */
-let VIEW = null, ZOOM = 1, DRAW = 0, SHARE_FILE = null, BLOBS = [];
+/* ---------- หน้าเลือก chart ในตั้งค่า ---------- */
+function renderPick() {
+  if (!DATA) { $('#pick').innerHTML = '<label>อัปเดตข้อมูลสนามบินก่อน</label>'; $('#pickSum').textContent = ''; return; }
+  const list = sortedAirports().filter(a => pagesOf(a).length);
+  $('#pick').innerHTML = list.map(a => {
+    const n = pagesOf(a).length, h = haveOf(a), on = SEL.has(a.icao);
+    const cnt = on ? (h === n ? '<span class="cnt ok">' + h + '/' + n + ' ✓</span>' : '<span class="cnt warn">' + h + '/' + n + '</span>') : '<span class="cnt">' + n + ' หน้า</span>';
+    return '<label><input type="checkbox" data-pick="' + esc(a.icao) + '"' + (on ? ' checked' : '') + '><b>' + esc(label(a)) + '</b><span>' + esc(a.source === 'ENR' ? 'Enroute + WAC' : shortName(a.name)) + '</span>' + cnt + '</label>';
+  }).join('');
+  const want = selectedPdfs(), have = want.filter(u => CACHED.has(u)).length, miss = want.length - have;
+  const extra = [...CACHED].filter(u => !want.includes(u)).length;
+  $('#pickSum').textContent = 'เลือก ' + SEL.size + ' รายการ · ' + want.length + ' หน้า · เก็บแล้ว ' + have + (extra ? ' · จะลบที่ไม่ได้เลือก ' + extra + ' หน้า' : '');
+  $('#dlBtn').textContent = miss ? 'ดาวน์โหลดที่เลือก (' + miss + ' หน้าที่ยังไม่มี)' : (extra ? 'ลบ chart ที่ไม่ได้เลือก' : 'เก็บครบแล้ว');
+  $('#dlBtn').disabled = !!BUSY || (!miss && !extra);
+}
+
+/* ---------- Viewer: ซูม 2 นิ้ว + วาดเฉพาะส่วนที่มองเห็นให้คม ---------- */
+let VIEW = null, ZOOM = 1, DRAW = 0, SHARE_FILE = null, BLOBS = [], PAGES = [], BASEW = 0;
 const canShareFiles = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'application/pdf' })], 'a.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } };
 const SHARE_MODE = canShareFiles();
 document.querySelectorAll('.deskOnly').forEach(b => b.style.display = SHARE_MODE ? 'none' : 'inline-block');
 if (!SHARE_MODE) $('#shareBtn').style.display = 'none';
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+const maxZoom = () => VIEW && VIEW.cat === 'enr' ? 16 : 8;
 
-function chartName(c) { return c.title.replace(/^.*?ICAO\s*-\s*/, ''); }
+function chartName(c) {
+  const w = c.title.match(/WAC[-\s]*(\d{3,5})/i);
+  if (w) return 'WAC ' + w[1] + ' (1:1,000,000)';
+  return c.title.replace(/^.*?ICAO\s*-\s*/, '') || c.title;
+}
 function setShareReady(ok) { ['#shareBtn', '#dlChart', '#printChart'].forEach(s => $(s).disabled = !ok); }
 
 async function openChart(c) {
-  VIEW = c; ZOOM = 1; SHARE_FILE = null; BLOBS = [];
+  VIEW = c; ZOOM = 1; SHARE_FILE = null; BLOBS = []; PAGES = [];
   setShareReady(false);
-  $('#vTitle').textContent = CUR + ' · ' + chartName(c);
+  $('#vTitle').textContent = (CUR === 'ENR6' ? 'ENR 6' : CUR) + ' · ' + chartName(c);
   $('#viewer').classList.add('show');
-  const box = $('#pages'); box.innerHTML = '<div class="sub">กำลังเปิด…</div>';
+  const layer = $('#layer'); layer.innerHTML = '<div class="sub">กำลังเปิด…</div>';
   const my = ++DRAW;
-  // หน้าที่ยังไม่อยู่ในเครื่อง: ขอทีเดียวทุกหน้า
   const have = {};
   for (const p of c.pages) { const b = await pdfGet(p.pdf); if (b) have[p.pdf] = b; }
   const miss = c.pages.map(p => p.pdf).filter(u => !have[u]);
   if (miss.length) {
-    box.innerHTML = '<div class="sub">กำลังโหลด chart ' + miss.length + ' หน้า…</div>';
+    layer.innerHTML = '<div class="sub">กำลังโหลด chart ' + miss.length + ' หน้า…</div>';
     try { Object.assign(have, await fetchPdfs(miss)); } catch (e) {}
   }
   if (my !== DRAW) return;
   BLOBS = c.pages.map(p => ({ p, blob: have[p.pdf] || null }));
-  await drawPages();
-  if (VIEW === c) prepareShare(c);
+  await buildPages(my);
+  if (VIEW === c) { render(); prepareShare(c); }
 }
 
-async function drawPages() {
-  const my = ++DRAW, box = $('#pages');
-  const lib = await pdfjs();
+/* สร้างหน้าแต่ละหน้า: ภาพพื้นความละเอียดพอดีจอ (วาดครั้งเดียว) */
+async function buildPages(my) {
+  const lib = await pdfjs(), layer = $('#layer'), box = $('#pages');
   if (my !== DRAW) return;
-  box.innerHTML = '';
-  const w = Math.min(box.clientWidth - 20, 1400) * ZOOM, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  layer.innerHTML = ''; PAGES = [];
+  BASEW = Math.max(200, Math.min(box.clientWidth - 20, 1400));
   for (const { p, blob } of BLOBS) {
-    if (!blob) { box.insertAdjacentHTML('beforeend', '<div class="box warn">หน้า ' + esc(p.page) + ' ยังไม่ได้เก็บในเครื่อง และโหลดไม่ได้ตอนนี้</div>'); continue; }
+    if (!blob) { layer.insertAdjacentHTML('beforeend', '<div class="box warn">หน้า ' + esc(p.page) + ' ยังไม่ได้เก็บในเครื่อง และโหลดไม่ได้ตอนนี้</div>'); continue; }
     const doc = await lib.getDocument({ data: await blob.arrayBuffer() }).promise;
     for (let i = 1; i <= doc.numPages; i++) {
       if (my !== DRAW) return;
       const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });
-      const scale = Math.min((w / v1.width) * dpr, 4096 / v1.width), vp = pg.getViewport({ scale });
-      const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height; cv.style.width = w + 'px'; cv.dataset.w = w;
-      box.appendChild(cv);
-      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      const wrap = document.createElement('div'); wrap.className = 'pg';
+      const base = document.createElement('canvas'); base.className = 'base';
+      wrap.appendChild(base); layer.appendChild(wrap);
+      const P = { pg, w: v1.width, h: v1.height, wrap, base, hi: null, task: null };
+      PAGES.push(P); sizePage(P);
+      // ภาพพื้น: ไม่เกิน ~8 ล้านพิกเซล (ไม่ให้ iPad หน่วยความจำเต็ม)
+      const s = Math.min(BASEW * DPR() / v1.width, Math.sqrt(8e6 / (v1.width * v1.height)));
+      const vp = pg.getViewport({ scale: s });
+      base.width = Math.floor(vp.width); base.height = Math.floor(vp.height);
+      await pg.render({ canvasContext: base.getContext('2d'), viewport: vp }).promise;
+      P.baseRes = base.width / BASEW; // พิกเซลต่อ CSS px ที่ ZOOM 1
     }
   }
-  render();
+  scheduleDetail();
 }
+function sizePage(P) { const w = BASEW * ZOOM; P.wrap.style.width = w + 'px'; P.wrap.style.height = (w * P.h / P.w) + 'px'; }
+
+/* ซูมรอบจุด (cx, cy) บนจอ โดยให้จุดนั้นอยู่ที่เดิม */
+function setZoom(nz, cx, cy) {
+  nz = Math.max(0.5, Math.min(nz, maxZoom()));
+  if (!PAGES.length || Math.abs(nz - ZOOM) < 1e-3) return;
+  const box = $('#pages'), br = box.getBoundingClientRect();
+  if (cx == null) { cx = br.left + br.width / 2; cy = br.top + br.height / 2; }
+  const px = box.scrollLeft + (cx - br.left), py = box.scrollTop + (cy - br.top), r = nz / ZOOM;
+  ZOOM = nz;
+  PAGES.forEach(P => { sizePage(P); clearHi(P); });
+  box.scrollLeft = px * r - (cx - br.left); box.scrollTop = py * r - (cy - br.top);
+  scheduleDetail();
+}
+function clearHi(P) { if (P.task) { try { P.task.cancel(); } catch (e) {} P.task = null; } if (P.hi) { P.hi.remove(); P.hi = null; } }
+
+/* วาดภาพคมเฉพาะส่วนที่อยู่บนจอ เมื่อภาพพื้นละเอียดไม่พอ */
+let detailT = 0;
+function scheduleDetail() { clearTimeout(detailT); detailT = setTimeout(renderDetailTiles, 180); }
+function renderDetailTiles() {
+  const box = $('#pages'), br = box.getBoundingClientRect(), dpr = DPR();
+  PAGES.forEach(P => {
+    const wr = P.wrap.getBoundingClientRect();
+    const x0 = Math.max(wr.left, br.left), y0 = Math.max(wr.top, br.top), x1 = Math.min(wr.right, br.right), y1 = Math.min(wr.bottom, br.bottom);
+    if (x1 <= x0 || y1 <= y0 || P.baseRes / ZOOM >= dpr * 0.95) { clearHi(P); return; }
+    const rx = Math.floor(x0 - wr.left), ry = Math.floor(y0 - wr.top), rw = Math.ceil(x1 - x0), rh = Math.ceil(y1 - y0);
+    let d = dpr; if (rw * rh * d * d > 12e6) d = Math.sqrt(12e6 / (rw * rh));
+    const scale = (wr.width / P.w) * d, vp = P.pg.getViewport({ scale });
+    const cv = document.createElement('canvas'); cv.className = 'hi';
+    cv.width = Math.floor(rw * d); cv.height = Math.floor(rh * d);
+    cv.style.left = rx + 'px'; cv.style.top = ry + 'px'; cv.style.width = rw + 'px'; cv.style.height = rh + 'px';
+    if (P.task) { try { P.task.cancel(); } catch (e) {} }
+    const task = P.pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: [1, 0, 0, 1, -rx * d, -ry * d] });
+    P.task = task;
+    task.promise.then(() => { if (P.task !== task) return; if (P.hi) P.hi.remove(); P.wrap.appendChild(cv); P.hi = cv; P.task = null; }).catch(() => {});
+  });
+}
+
+/* ท่าทาง: ซูมสองนิ้ว (iPad) / Ctrl+ล้อเมาส์หรือ trackpad (คอมพิวเตอร์) */
+(function gestures() {
+  const box = $('#pages'), layer = $('#layer');
+  let pinch = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+  box.addEventListener('touchstart', e => {
+    if (e.touches.length === 2 && PAGES.length) {
+      const [cx, cy] = mid(e.touches), lr = layer.getBoundingClientRect();
+      pinch = { d0: dist(e.touches), cx, cy, f: 1 };
+      layer.style.transformOrigin = (cx - lr.left) + 'px ' + (cy - lr.top) + 'px';
+      PAGES.forEach(P => { if (P.hi) P.hi.style.visibility = 'hidden'; });
+    }
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const f = dist(e.touches) / pinch.d0, lim = Math.max(0.5, Math.min(ZOOM * f, maxZoom())) / ZOOM;
+    pinch.f = lim; layer.style.transform = 'scale(' + lim + ')';
+  }, { passive: false });
+  const end = e => {
+    if (!pinch || (e.touches && e.touches.length >= 2)) return;
+    const p = pinch; pinch = null; layer.style.transform = ''; layer.style.transformOrigin = '';
+    PAGES.forEach(P => { if (P.hi) P.hi.style.visibility = ''; });
+    setZoom(ZOOM * p.f, p.cx, p.cy);
+  };
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+  ['gesturestart', 'gesturechange'].forEach(t => box.addEventListener(t, e => e.preventDefault()));
+  box.addEventListener('wheel', e => { if (!e.ctrlKey || !PAGES.length) return; e.preventDefault(); setZoom(ZOOM * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); }, { passive: false });
+  box.addEventListener('scroll', () => { if (PAGES.length) scheduleDetail(); }, { passive: true });
+  let lastTap = 0;
+  box.addEventListener('touchend', e => { // แตะสองครั้ง = ขยาย 2 เท่า / กลับพอดีจอ
+    if (e.changedTouches.length !== 1 || e.touches.length) return;
+    const now = Date.now(), t = e.changedTouches[0];
+    if (now - lastTap < 300) { setZoom(ZOOM > 1.5 ? 1 : ZOOM * 2, t.clientX, t.clientY); lastTap = 0; } else lastTap = now;
+  });
+  window.addEventListener('resize', () => { if (VIEW && PAGES.length) scheduleDetail(); });
+})();
 
 /* รวมทุกหน้าของ chart เป็น PDF ไฟล์เดียว แล้วเตรียมไว้ให้กดแชร์ได้ทันที */
 async function prepareShare(c) {
@@ -395,11 +571,10 @@ async function prepareShare(c) {
     } catch (e) { console.log('merge failed', e); }
   }
   if (VIEW !== c) return;
-  const name = (CUR + ' ' + chartName(VIEW)).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) + '.pdf';
+  const name = ((CUR === 'ENR6' ? 'ENR 6' : CUR) + ' ' + chartName(VIEW)).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) + '.pdf';
   SHARE_FILE = new File([out], name, { type: 'application/pdf' });
   setShareReady(true);
 }
-
 async function shareChart() {
   if (!SHARE_FILE) return;
   try { await navigator.share({ files: [SHARE_FILE], title: SHARE_FILE.name }); }
@@ -417,25 +592,24 @@ function printChart() {
   f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(f.src); } };
   document.body.appendChild(f); setTimeout(() => { f.remove(); }, 120000);
 }
-
-/* ซูม: ขยายภาพทันที แล้วค่อยวาดใหม่ให้คม */
-let zoomT = 0;
-function zoomBy(k) {
-  const nz = Math.max(0.5, Math.min(ZOOM * k, 4)); if (nz === ZOOM) return;
-  const r = nz / ZOOM; ZOOM = nz;
-  document.querySelectorAll('#pages canvas').forEach(cv => { const w = +cv.dataset.w * r; cv.dataset.w = w; cv.style.width = w + 'px'; });
-  clearTimeout(zoomT); zoomT = setTimeout(drawPages, 600);
+function closeViewer() {
+  DRAW++; VIEW = null; PAGES.forEach(clearHi); PAGES = [];
+  $('#viewer').classList.remove('show'); $('#layer').innerHTML = ''; SHARE_FILE = null; BLOBS = [];
 }
-function closeViewer() { DRAW++; VIEW = null; $('#viewer').classList.remove('show'); $('#pages').innerHTML = ''; SHARE_FILE = null; BLOBS = []; }
 
 /* ---------- Events ---------- */
-function openSettings() { $('#api').value = api(); $('#settings').classList.add('show'); }
+function openSettings() { $('#api').value = api(); $('#settings').classList.add('show'); renderPick(); }
 $('#setBtn').onclick = openSettings;
 $('#closeSet').onclick = () => $('#settings').classList.remove('show');
 $('#api').onchange = e => localStorage.setItem('aip_api', e.target.value.trim());
 $('#syncBtn').onclick = () => { localStorage.setItem('aip_api', $('#api').value.trim()); sync(false); };
-$('#dlBtn').onclick = downloadAll;
-$('#clearBtn').onclick = async () => { for (const k of await pdfKeys()) await pdfDel(k); CACHED.clear(); $('#prog').textContent = 'ลบ chart ในเครื่องแล้ว'; render(); };
+$('#dlBtn').onclick = downloadSelected;
+$('#pick').onchange = e => {
+  const c = e.target.closest('[data-pick]'); if (!c) return;
+  c.checked ? SEL.add(c.dataset.pick) : SEL.delete(c.dataset.pick); saveSel(); renderPick(); render();
+};
+$('#selAll').onclick = () => { if (!DATA) return; sortedAirports().filter(a => pagesOf(a).length).forEach(a => SEL.add(a.icao)); saveSel(); renderPick(); render(); };
+$('#selNone').onclick = () => { SEL.clear(); saveSel(); renderPick(); render(); };
 $('#q').oninput = renderList;
 function setMenu(open) { $('#aside').classList.toggle('open', open); $('#scrim').classList.toggle('show', open); }
 $('#menuBtn').onclick = () => setMenu(!$('#aside').classList.contains('open'));
@@ -446,14 +620,16 @@ $('#list').onclick = e => {
   setMenu(false); render(); $('#detail').scrollTop = 0;
 };
 $('#detail').onclick = e => {
+  const s = e.target.closest('[data-store]'); if (s) { storeAirport(s.dataset.store); return; }
+  const u = e.target.closest('[data-unstore]'); if (u) { if (confirm('ลบ chart ของ ' + label(apOf(u.dataset.unstore)) + ' ออกจากเครื่อง?')) unstoreAirport(u.dataset.unstore); return; }
   const c = e.target.closest('[data-cat]');
   if (c) { OPEN_CAT = OPEN_CAT === c.dataset.cat ? null : c.dataset.cat; renderDetail(CUR); return; }
   const ch = e.target.closest('[data-chart]');
-  if (ch) openChart(DATA.airports.find(x => x.icao === CUR).charts[+ch.dataset.chart]);
+  if (ch) openChart(apOf(CUR).charts[+ch.dataset.chart]);
 };
 $('#vClose').onclick = closeViewer;
-$('#zIn').onclick = () => zoomBy(1.5);
-$('#zOut').onclick = () => zoomBy(1 / 1.5);
+$('#zIn').onclick = () => setZoom(ZOOM * 1.5);
+$('#zOut').onclick = () => setZoom(ZOOM / 1.5);
 $('#shareBtn').onclick = shareChart;
 $('#dlChart').onclick = downloadChart;
 $('#printChart').onclick = printChart;
@@ -464,6 +640,12 @@ $('#printChart').onclick = printChart;
   if (p) localStorage.setItem('aip_api', p);
   try { CACHED = new Set(await pdfKeys()); } catch (e) {}
   DATA = await kvGet('data').catch(() => null);
+  const saved = localStorage.getItem('aip_sel');
+  if (saved) { try { SEL = new Set(JSON.parse(saved)); } catch (e) {} }
+  else if (DATA) { // เปิด v1.2 ครั้งแรก: ติ๊กสนามที่มี chart อยู่ในเครื่องแล้ว
+    DATA.airports.forEach(a => { if (pagesOf(a).some(u => CACHED.has(u))) SEL.add(a.icao); });
+    saveSel();
+  }
   CUR = localStorage.getItem('aip_cur') || 'VTBD';
   if (DATA) render();
   if (navigator.onLine) sync(true);

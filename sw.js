@@ -1,5 +1,5 @@
 // AIP Airports — service worker: เก็บตัวแอปไว้ในเครื่องเพื่อเปิดได้ตอนไม่มีอินเทอร์เน็ต
-const CACHE = 'aip-airports-v1.1.1';
+const CACHE = 'aip-airports-v1.2.0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/pdf-lib.min.js'];
 
