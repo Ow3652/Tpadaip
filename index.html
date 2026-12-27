@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="AIP Airports">
+<meta name="apple-mobile-web-app-title" content="AIP Thailand AD">
 <meta name="theme-color" content="#f4f4f1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>AIP Airports</title>
+<title>AIP Thailand AD</title>
 <style>
 :root{--bg:#f4f4f1;--card:#fff;--fg:#1d1d1b;--muted:#6b6b66;--line:rgba(0,0,0,.1);--soft:rgba(0,0,0,.05);
 --ok-bg:#e3f1dc;--ok:#2f6b12;--warn-bg:#fbefd5;--warn:#7a4a00;--acc:#185fa5;--acc-bg:#e6f1fb;--sel:rgba(0,0,0,.09);--r:10px}
@@ -88,6 +88,8 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 #pick .cnt.ok{color:var(--ok)}#pick .cnt.warn{color:var(--warn)}
 #pickSum{font-size:13px;color:var(--muted);background:var(--soft);border-radius:var(--r);padding:8px 10px}
 #dlBtn{border:2px solid var(--acc);color:var(--acc)}
+.storeInfo{font-size:13px;background:var(--soft);border-radius:var(--r);padding:8px 10px;color:var(--muted)}
+.storeInfo b{color:var(--fg);font-weight:600}
 @media (max-width:820px){
   main{grid-template-columns:1fr}
   aside{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);z-index:15;transform:translateX(-105%);transition:transform .2s;padding-top:env(safe-area-inset-top)}
@@ -102,8 +104,8 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 <body>
 <div class="app">
   <header>
-    <button id="menuBtn" aria-label="รายชื่อสนามบิน">☰ สนามบิน</button>
-    <h1>AIP Airports</h1>
+    <button id="menuBtn" aria-label="รายชื่อสนามบิน">☰ Airports</button>
+    <h1>AIP Thailand AD</h1>
     <span id="airac" class="pill">ยังไม่มีข้อมูล</span>
     <span id="next" class="pill"></span>
     <span id="off" class="pill"></span>
@@ -135,8 +137,8 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 <div id="settings" role="dialog" aria-label="ตั้งค่า">
   <div class="panel">
     <b>ตั้งค่าและอัปเดต</b>
-    <label class="f" for="api">ที่อยู่ Web app ของ Apps Script (ลงท้ายด้วย /exec)</label>
-    <input id="api" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label class="f" for="api">ที่อยู่ Web app ของ Apps Script</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="api" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" readonly style="flex:1;min-width:0;color:var(--muted)"><button id="apiEdit">✎ Edit</button><button id="apiReset" style="display:none">ค่าเริ่มต้น</button></div>
     <button id="syncBtn">อัปเดตข้อมูลสนามบิน</button>
     <b style="margin-top:6px">chart ที่เก็บในเครื่อง</b>
     <div class="row"><button id="selAll">เลือกทั้งหมด</button><button id="selNone">ไม่เลือก</button></div>
@@ -146,6 +148,7 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
     <div class="sub">ที่ไม่ได้เลือกจะถูกลบออกจากเครื่อง · รอบ AIRAC ใหม่ให้กดปุ่มนี้อีกครั้ง จะโหลดเฉพาะ chart ที่เปลี่ยน</div>
     <div id="prog" aria-live="polite"></div>
     <button id="closeSet">ปิด</button>
+    <div id="storage" class="storeInfo"></div>
   </div>
 </div>
 
@@ -192,7 +195,8 @@ const pdfKeys = () => idb('pdf', 'readonly', s => s.getAllKeys());
 const pdfDel = k => idb('pdf', 'readwrite', s => s.delete(k));
 
 /* ---------- API ---------- */
-function api() { return (localStorage.getItem('aip_api') || '').trim(); }
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzWrovHV6G6kyGrx7WH0lsJ44ZSqqcI6VdLwGaeznGiXJsixrnkSPmyuPMzKPHPpG1L/exec';
+function api() { return (localStorage.getItem('aip_api') || DEFAULT_API).trim(); }
 async function apiGet(params) {
   const u = new URL(api());
   Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
@@ -290,7 +294,7 @@ async function downloadSelected() {
   await prune();
   const want = selectedPdfs();
   prog.textContent = 'เสร็จแล้ว: เก็บในเครื่อง ' + want.filter(u => CACHED.has(u)).length + ' / ' + want.length + ' หน้า' + (r.fail ? ' · ไม่สำเร็จ ' + r.fail + ' (กดอีกครั้ง)' : '');
-  BUSY = null; render(); renderPick();
+  BUSY = null; render(); renderPick(); renderStorage();
 }
 
 async function storeAirport(icao) {
@@ -311,17 +315,22 @@ async function unstoreAirport(icao) {
 /* ---------- Render ---------- */
 function render() {
   if (!DATA) return;
-  $('#airac').textContent = 'AIRAC มีผล ' + fmtDate(DATA.airac);
+  $('#airac').textContent = 'Effective ' + shortDate(DATA.airac);
   $('#airac').className = 'pill ok';
   const days = Math.round((new Date(DATA.next + 'T00:00:00Z') - Date.now()) / 864e5);
-  $('#next').textContent = 'รอบถัดไป ' + fmtDate(DATA.next) + (days >= 0 ? ' (อีก ' + days + ' วัน)' : '');
-  if (days < 0) { $('#next').className = 'pill warn'; $('#next').textContent = 'เลยรอบ ' + fmtDate(DATA.next) + ' แล้ว — อัปเดตข้อมูล'; }
+  $('#next').textContent = 'Next ' + shortDate(DATA.next) + (days >= 0 ? ' (' + days + ' Day)' : '');
+  if (days < 0) { $('#next').className = 'pill warn'; $('#next').textContent = 'Next ' + shortDate(DATA.next) + ' — อัปเดตข้อมูล'; }
   else $('#next').className = 'pill';
   const want = selectedPdfs(), have = want.filter(u => CACHED.has(u)).length;
   if (!want.length) { $('#off').textContent = 'ยังไม่ได้เลือก chart เก็บในเครื่อง'; $('#off').className = 'pill warn'; }
-  else { $('#off').textContent = 'ออฟไลน์ ' + have + '/' + want.length; $('#off').className = 'pill' + (have === want.length ? ' ok' : ' warn'); }
+  else { $('#off').textContent = 'offline ' + have + '/' + want.length; $('#off').className = 'pill' + (have === want.length ? ' ok' : ' warn'); }
   renderList();
   if (CUR) renderDetail(CUR);
+}
+function shortDate(s) { // 2026-12-24 -> 24DEC26
+  if (!s) return '';
+  const [y, mo, d] = s.split('-');
+  return d + ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+mo - 1] + y.slice(2);
 }
 function fmtDate(s) {
   if (!s) return '';
@@ -598,11 +607,42 @@ function closeViewer() {
 }
 
 /* ---------- Events ---------- */
-function openSettings() { $('#api').value = api(); $('#settings').classList.add('show'); renderPick(); }
+function setApiEdit(on) {
+  const i = $('#api'); i.readOnly = !on; i.style.color = on ? '' : 'var(--muted)';
+  $('#apiEdit').textContent = on ? '✓ Save' : '✎ Edit'; $('#apiReset').style.display = on ? '' : 'none';
+  if (on) { i.focus(); i.select(); }
+}
+function openSettings() { $('#api').value = api(); setApiEdit(false); $('#settings').classList.add('show'); renderPick(); renderStorage(); }
+/* พื้นที่ที่แอปใช้ในเครื่อง */
+async function renderStorage() {
+  const el = $('#storage'); el.textContent = 'กำลังคำนวณพื้นที่ที่ใช้…';
+  let pdfBytes = 0, n = 0;
+  try {
+    const d = await db;
+    await new Promise((res, rej) => {
+      const req = d.transaction('pdf', 'readonly').objectStore('pdf').openCursor();
+      req.onsuccess = () => { const c = req.result; if (!c) return res(); pdfBytes += (c.value && c.value.size) || 0; n++; c.continue(); };
+      req.onerror = () => rej(req.error);
+    });
+  } catch (e) {}
+  const dataBytes = DATA ? new Blob([JSON.stringify(DATA)]).size : 0;
+  let free = '';
+  try { const e = await navigator.storage.estimate(); if (e.quota) free = ' · ยังใช้ได้อีกประมาณ ' + mb(e.quota - (e.usage || 0)); } catch (e) {}
+  el.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px"><span>พื้นที่ที่แอปใช้ในเครื่อง</span><b>' + mb(pdfBytes + dataBytes) + '</b></div>' +
+    '<div>chart ' + n + ' หน้า ' + mb(pdfBytes) + ' · ข้อมูลสนามบิน ' + mb(dataBytes) + free + '</div>';
+}
+function mb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
 $('#setBtn').onclick = openSettings;
 $('#closeSet').onclick = () => $('#settings').classList.remove('show');
-$('#api').onchange = e => localStorage.setItem('aip_api', e.target.value.trim());
-$('#syncBtn').onclick = () => { localStorage.setItem('aip_api', $('#api').value.trim()); sync(false); };
+$('#apiEdit').onclick = () => {
+  if ($('#api').readOnly) return setApiEdit(true);
+  const v = $('#api').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { $('#prog').textContent = 'ที่อยู่ต้องขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec'; return; }
+  v === DEFAULT_API ? localStorage.removeItem('aip_api') : localStorage.setItem('aip_api', v);
+  $('#prog').textContent = 'บันทึกที่อยู่แล้ว'; setApiEdit(false);
+};
+$('#apiReset').onclick = () => { $('#api').value = DEFAULT_API; };
+$('#syncBtn').onclick = () => sync(false);
 $('#dlBtn').onclick = downloadSelected;
 $('#pick').onchange = e => {
   const c = e.target.closest('[data-pick]'); if (!c) return;
