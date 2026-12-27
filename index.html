@@ -237,7 +237,7 @@ async function downloadAll() {
   try { await navigator.storage?.persist?.(); } catch (e) {}
   const todo = want.filter(u => !CACHED.has(u));
   const groups = [];
-  for (let i = 0; i < todo.length; i += 6) groups.push(todo.slice(i, i + 6));
+  for (let i = 0; i < todo.length; i += 4) groups.push(todo.slice(i, i + 4)); // PDF บางไฟล์ใหญ่ถึง ~5 MB
   let done = 0, fail = 0;
   const t0 = Date.now();
   prog.textContent = 'ดาวน์โหลด chart 0 / ' + todo.length;
@@ -308,7 +308,7 @@ function renderDetail(icao) {
   let h = '<div class="top"><div><span class="icao">' + esc(a.icao) + '</span> <span class="sub">' + esc(shortName(a.name) || a.name) + '</span></div>' +
     '<span class="sub mono">' + esc(a.arp) + (a.magvar ? ' · VAR ' + esc(a.magvar) : '') + '</span></div>' +
     '<div class="stats">' + stat('ELEV', a.elev) + stat('ATS', ats) + stat('FUEL', a.fuel) + stat('RFF', a.rff) + '</div>' +
-    '<h3>ความถี่</h3><table>' + a.freqs.map(f => '<tr><td>' + esc(f.svc) + '</td><td><span class="mono">' + esc(f.freq) + '</span> <span class="sub">' + esc(f.call) + (f.hrs && f.hrs !== 'H24' ? ' · ' + esc(f.hrs) : '') + '</span></td></tr>').join('') + '</table>' +
+    '<h3>ความถี่</h3>' + (a.freqs.length ? '' : '<div class="sub">AIP ระบุเป็น NIL</div>') + '<table>' + a.freqs.map(f => '<tr><td>' + esc(f.svc) + '</td><td><span class="mono">' + esc(f.freq) + '</span> <span class="sub">' + esc(f.call) + (f.hrs && f.hrs !== 'H24' ? ' · ' + esc(f.hrs) : '') + '</span></td></tr>').join('') + '</table>' +
     '<div class="two"><div><h3>ทางวิ่ง</h3>' + a.rwys.map(r => '<div class="mono">' + esc(r.rwy) + ' · ' + esc(r.dim) + ' ' + esc(r.surf) + '</div>').join('') + '</div>' +
     '<div><h3>NAVAID</h3>' + a.navs.filter(n => n.ident || /VOR|NDB/.test(n.type)).map(n => '<div class="mono">' + esc(n.type) + ' ' + esc(n.ident) + ' ' + esc(n.freq) + '</div>').join('') + '</div></div>';
   h += '<h3>Charts <span class="sub">· แตะเพื่อเปิด</span></h3><div class="cats">' +
