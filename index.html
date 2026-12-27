@@ -171,7 +171,15 @@ async function pdfjs() {
 const CAT = [['heli','VFR เฮลิคอปเตอร์'],['ad','Aerodrome'],['iac','Approach'],['vfr','VFR อากาศยานเล็ก'],['other','อื่น ๆ']];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DATA = null, CUR = null, OPEN_CAT = null, CACHED = new Set(), SEL = new Set(), BUSY = null;
+/* chart ในเครื่องจำด้วยเลขไฟล์ของ กพท. (เช่น 292780) ไม่ใช่ที่อยู่เต็ม
+   เพราะที่อยู่มีวันที่ของรอบ AIRAC — chart ที่ไม่เปลี่ยนใช้เลขเดิมทุกรอบ จึงไม่ต้องโหลดใหม่ */
+const gid = u => { const m = String(u).match(/graphics\/(\d+)\.pdf/); return m ? 'g' + m[1] : String(u); };
+function cacheSet(keys) {
+  const s = new Set(keys);
+  return { has: u => s.has(gid(u)), add: u => s.add(gid(u)), delete: u => s.delete(gid(u)), clear: () => s.clear(),
+    get size() { return s.size; }, [Symbol.iterator]: () => s[Symbol.iterator]() };
+}
+let DATA = null, CUR = null, OPEN_CAT = null, CACHED = cacheSet([]), SEL = new Set(), BUSY = null;
 
 /* ---------- IndexedDB ---------- */
 const db = new Promise((res, rej) => {
@@ -189,8 +197,8 @@ async function idb(store, mode, fn) {
 }
 const kvGet = k => idb('kv', 'readonly', s => s.get(k));
 const kvSet = (k, v) => idb('kv', 'readwrite', s => s.put(v, k));
-const pdfGet = k => idb('pdf', 'readonly', s => s.get(k));
-const pdfSet = (k, v) => idb('pdf', 'readwrite', s => s.put(v, k));
+const pdfGet = k => idb('pdf', 'readonly', s => s.get(gid(k)));
+const pdfSet = (k, v) => idb('pdf', 'readwrite', s => s.put(v, gid(k)));
 const pdfKeys = () => idb('pdf', 'readonly', s => s.getAllKeys());
 const pdfDel = k => idb('pdf', 'readwrite', s => s.delete(k));
 
@@ -281,7 +289,7 @@ async function sync(quiet) {
 
 /* ลบไฟล์ที่ไม่ได้เลือกหรือเป็นรอบเก่า */
 async function prune() {
-  const keep = new Set(selectedPdfs());
+  const keep = new Set(selectedPdfs().map(gid));
   for (const k of await pdfKeys()) if (!keep.has(k)) { await pdfDel(k); CACHED.delete(k); }
 }
 
@@ -417,7 +425,7 @@ function renderPick() {
     return '<label><input type="checkbox" data-pick="' + esc(a.icao) + '"' + (on ? ' checked' : '') + '><b>' + esc(label(a)) + '</b><span>' + esc(a.source === 'ENR' ? 'Enroute + WAC' : shortName(a.name)) + '</span>' + cnt + '</label>';
   }).join('');
   const want = selectedPdfs(), have = want.filter(u => CACHED.has(u)).length, miss = want.length - have;
-  const extra = [...CACHED].filter(u => !want.includes(u)).length;
+  const wantIds = new Set(want.map(gid)), extra = [...CACHED].filter(k => !wantIds.has(k)).length;
   $('#pickSum').textContent = 'เลือก ' + SEL.size + ' รายการ · ' + want.length + ' หน้า · เก็บแล้ว ' + have + (extra ? ' · จะลบที่ไม่ได้เลือก ' + extra + ' หน้า' : '');
   $('#dlBtn').textContent = miss ? 'ดาวน์โหลดที่เลือก (' + miss + ' หน้าที่ยังไม่มี)' : (extra ? 'ลบ chart ที่ไม่ได้เลือก' : 'เก็บครบแล้ว');
   $('#dlBtn').disabled = !!BUSY || (!miss && !extra);
@@ -693,7 +701,10 @@ $('#printChart').onclick = printChart;
 (async function start() {
   const p = new URLSearchParams(location.search).get('api');
   if (p) localStorage.setItem('aip_api', p);
-  try { CACHED = new Set(await pdfKeys()); } catch (e) {}
+  try { // ย้ายของเดิม (v1.2.2 ลงไป ที่จำด้วยที่อยู่เต็ม) มาใช้เลขไฟล์
+    for (const k of await pdfKeys()) if (gid(k) !== k) { const b = await idb('pdf', 'readonly', s => s.get(k)); if (b) await pdfSet(k, b); await pdfDel(k); }
+    CACHED = cacheSet(await pdfKeys());
+  } catch (e) {}
   DATA = await kvGet('data').catch(() => null);
   const saved = localStorage.getItem('aip_sel');
   if (saved) { try { SEL = new Set(JSON.parse(saved)); } catch (e) {} }
