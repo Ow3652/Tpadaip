@@ -60,6 +60,10 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 #viewer .bar .t{flex:1;font-size:14px;min-width:120px}
 #pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px;text-align:center}
 #pages canvas{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#shareBtn{border:2px solid var(--acc);color:var(--acc)}
+#shareBtn[disabled]{opacity:.5}
+.deskOnly{display:none}
+#scrim{display:none}
 /* settings */
 #settings{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
 #settings.show{display:flex}
@@ -68,8 +72,9 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 #prog{font-size:13px;color:var(--muted);min-height:20px}
 @media (max-width:820px){
   main{grid-template-columns:1fr}
-  aside{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);z-index:15;transform:translateX(-105%);transition:transform .2s;padding-top:env(safe-area-inset-top);box-shadow:0 0 0 100vw rgba(0,0,0,0)}
-  aside.open{transform:none;box-shadow:0 0 0 100vw rgba(0,0,0,.35)}
+  aside{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);z-index:15;transform:translateX(-105%);transition:transform .2s;padding-top:env(safe-area-inset-top)}
+  aside.open{transform:none}
+  #scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:14}
   #menuBtn{display:inline-block}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -91,6 +96,7 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
       <div class="search"><input id="q" placeholder="ค้นหา ICAO / ชื่อ" autocomplete="off" aria-label="ค้นหาสนามบิน"></div>
       <div id="list"></div>
     </aside>
+    <div id="scrim" aria-hidden="true"></div>
     <section id="detail"><div class="empty">กด ⚙︎ เพื่อตั้งค่าที่อยู่ Apps Script แล้วอัปเดตข้อมูล</div></section>
   </main>
 </div>
@@ -101,6 +107,9 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
     <div class="t" id="vTitle"></div>
     <button id="zOut" aria-label="ย่อ">−</button>
     <button id="zIn" aria-label="ขยาย">+</button>
+    <button id="shareBtn" disabled>แชร์ / พิมพ์ / บันทึก</button>
+    <button id="dlChart" class="deskOnly" disabled>ดาวน์โหลด</button>
+    <button id="printChart" class="deskOnly" disabled>พิมพ์</button>
   </div>
   <div id="pages"></div>
 </div>
@@ -118,10 +127,21 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
   </div>
 </div>
 
-<script src="lib/pdf.min.js"></script>
 <script>
 'use strict';
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+/* โหลดไลบรารีเฉพาะตอนต้องใช้ (หน้าแรกเปิดเร็วขึ้น) */
+const libs = {};
+function loadLib(src) {
+  return libs[src] || (libs[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete libs[src]; rej(new Error('โหลด ' + src + ' ไม่ได้')); };
+    document.head.appendChild(s);
+  }));
+}
+async function pdfjs() {
+  await loadLib('lib/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+  return pdfjsLib;
+}
 
 const CAT = [['heli','VFR เฮลิคอปเตอร์'],['ad','Aerodrome'],['iac','Approach'],['vfr','VFR อากาศยานเล็ก'],['other','อื่น ๆ']];
 const $ = s => document.querySelector(s);
@@ -164,13 +184,36 @@ function allPdfs(d) {
   (d?.airports || []).forEach(a => (a.charts || []).forEach(c => c.pages.forEach(p => s.add(p.pdf))));
   return [...s];
 }
+function b64Blob(b64) {
+  const bin = atob(b64), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new Blob([buf], { type: 'application/pdf' });
+}
 async function fetchPdf(url) {
   const j = await apiGet({ action: 'pdf', url });
-  const bin = atob(j.b64), buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  const blob = new Blob([buf], { type: 'application/pdf' });
+  const blob = b64Blob(j.b64);
   await pdfSet(url, blob); CACHED.add(url);
   return blob;
+}
+/* ขอหลายไฟล์ในครั้งเดียว (Apps Script v1.1+); ถ้า Apps Script ยังเป็นรุ่นเก่า ขอทีละไฟล์ */
+let BATCH_OK = true;
+async function fetchPdfs(urls) {
+  const out = {};
+  if (BATCH_OK && urls.length > 1) {
+    try {
+      const j = await apiGet({ action: 'pdfs', urls: urls.join(',') });
+      if (!Array.isArray(j.files)) throw Object.assign(new Error('old'), { old: true });
+      for (const f of j.files) if (f.b64) { const b = b64Blob(f.b64); await pdfSet(f.url, b); CACHED.add(f.url); out[f.url] = b; }
+      return out;
+    } catch (e) { if (e.old) BATCH_OK = false; else throw e; }
+  }
+  await Promise.all(urls.map(async u => { try { out[u] = await fetchPdf(u); } catch (e) {} }));
+  return out;
+}
+/* ทำงานพร้อมกันครั้งละ n งาน */
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
 async function sync(quiet) {
@@ -193,11 +236,18 @@ async function downloadAll() {
   const prog = $('#prog'), want = allPdfs(DATA);
   try { await navigator.storage?.persist?.(); } catch (e) {}
   const todo = want.filter(u => !CACHED.has(u));
-  let n = 0, fail = 0;
-  for (const u of todo) {
-    prog.textContent = 'ดาวน์โหลด chart ' + (++n) + ' / ' + todo.length + (fail ? ' (ไม่สำเร็จ ' + fail + ')' : '');
-    try { await fetchPdf(u); } catch (e) { fail++; }
-  }
+  const groups = [];
+  for (let i = 0; i < todo.length; i += 6) groups.push(todo.slice(i, i + 6));
+  let done = 0, fail = 0;
+  const t0 = Date.now();
+  prog.textContent = 'ดาวน์โหลด chart 0 / ' + todo.length;
+  await pool(groups, 3, async g => {
+    let got = {};
+    try { got = await fetchPdfs(g); } catch (e) {}
+    done += g.length; fail += g.filter(u => !got[u]).length;
+    prog.textContent = 'ดาวน์โหลด chart ' + done + ' / ' + todo.length + (fail ? ' (ไม่สำเร็จ ' + fail + ')' : '');
+  });
+  if (todo.length) console.log('download', todo.length, 'files in', Math.round((Date.now() - t0) / 1000), 's');
   // ลบไฟล์ของรอบเก่าที่ไม่ใช้แล้ว
   const keep = new Set(want);
   for (const k of await pdfKeys()) if (!keep.has(k)) { await pdfDel(k); CACHED.delete(k); }
@@ -276,40 +326,107 @@ function renderDetail(icao) {
 function stat(k, v) { return '<div class="stat"><div>' + k + '</div><div>' + esc(v || '-') + '</div></div>'; }
 
 /* ---------- Viewer ---------- */
-let VIEW = null, ZOOM = 1;
+let VIEW = null, ZOOM = 1, DRAW = 0, SHARE_FILE = null, BLOBS = [];
+const canShareFiles = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'application/pdf' })], 'a.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } };
+const SHARE_MODE = canShareFiles();
+document.querySelectorAll('.deskOnly').forEach(b => b.style.display = SHARE_MODE ? 'none' : 'inline-block');
+if (!SHARE_MODE) $('#shareBtn').style.display = 'none';
+
+function chartName(c) { return c.title.replace(/^.*?ICAO\s*-\s*/, ''); }
+function setShareReady(ok) { ['#shareBtn', '#dlChart', '#printChart'].forEach(s => $(s).disabled = !ok); }
+
 async function openChart(c) {
-  VIEW = c; ZOOM = 1;
-  $('#vTitle').textContent = CUR + ' · ' + c.title.replace(/^.*?ICAO\s*-\s*/, '');
+  VIEW = c; ZOOM = 1; SHARE_FILE = null; BLOBS = [];
+  setShareReady(false);
+  $('#vTitle').textContent = CUR + ' · ' + chartName(c);
   $('#viewer').classList.add('show');
-  await drawPages();
-}
-async function drawPages() {
   const box = $('#pages'); box.innerHTML = '<div class="sub">กำลังเปิด…</div>';
-  const out = [];
-  for (const p of VIEW.pages) {
-    let blob = await pdfGet(p.pdf);
-    if (!blob) {
-      try { blob = await fetchPdf(p.pdf); }
-      catch (e) { out.push('<div class="box warn">หน้า ' + esc(p.page) + ' ยังไม่ได้เก็บในเครื่อง และโหลดไม่ได้ตอนนี้</div>'); continue; }
-    }
-    out.push(blob);
+  const my = ++DRAW;
+  // หน้าที่ยังไม่อยู่ในเครื่อง: ขอทีเดียวทุกหน้า
+  const have = {};
+  for (const p of c.pages) { const b = await pdfGet(p.pdf); if (b) have[p.pdf] = b; }
+  const miss = c.pages.map(p => p.pdf).filter(u => !have[u]);
+  if (miss.length) {
+    box.innerHTML = '<div class="sub">กำลังโหลด chart ' + miss.length + ' หน้า…</div>';
+    try { Object.assign(have, await fetchPdfs(miss)); } catch (e) {}
   }
+  if (my !== DRAW) return;
+  BLOBS = c.pages.map(p => ({ p, blob: have[p.pdf] || null }));
+  await drawPages();
+  if (VIEW === c) prepareShare(c);
+}
+
+async function drawPages() {
+  const my = ++DRAW, box = $('#pages');
+  const lib = await pdfjs();
+  if (my !== DRAW) return;
   box.innerHTML = '';
-  const w = Math.min(box.clientWidth - 20, 1400) * ZOOM, dpr = window.devicePixelRatio || 1;
-  for (const b of out) {
-    if (typeof b === 'string') { box.insertAdjacentHTML('beforeend', b); continue; }
-    const doc = await pdfjsLib.getDocument({ data: await b.arrayBuffer() }).promise;
+  const w = Math.min(box.clientWidth - 20, 1400) * ZOOM, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const { p, blob } of BLOBS) {
+    if (!blob) { box.insertAdjacentHTML('beforeend', '<div class="box warn">หน้า ' + esc(p.page) + ' ยังไม่ได้เก็บในเครื่อง และโหลดไม่ได้ตอนนี้</div>'); continue; }
+    const doc = await lib.getDocument({ data: await blob.arrayBuffer() }).promise;
     for (let i = 1; i <= doc.numPages; i++) {
+      if (my !== DRAW) return;
       const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });
-      const scale = w / v1.width, vp = pg.getViewport({ scale: scale * dpr });
+      const scale = Math.min((w / v1.width) * dpr, 4096 / v1.width), vp = pg.getViewport({ scale });
       const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height; cv.style.width = (vp.width / dpr) + 'px';
+      cv.width = vp.width; cv.height = vp.height; cv.style.width = w + 'px'; cv.dataset.w = w;
       box.appendChild(cv);
       await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     }
   }
   render();
 }
+
+/* รวมทุกหน้าของ chart เป็น PDF ไฟล์เดียว แล้วเตรียมไว้ให้กดแชร์ได้ทันที */
+async function prepareShare(c) {
+  const blobs = BLOBS.filter(x => x.blob).map(x => x.blob);
+  if (!blobs.length) return;
+  let out = blobs[0];
+  if (blobs.length > 1) {
+    try {
+      await loadLib('lib/pdf-lib.min.js');
+      const merged = await PDFLib.PDFDocument.create();
+      for (const b of blobs) {
+        const src = await PDFLib.PDFDocument.load(await b.arrayBuffer(), { ignoreEncryption: true });
+        (await merged.copyPages(src, src.getPageIndices())).forEach(pg => merged.addPage(pg));
+      }
+      out = new Blob([await merged.save()], { type: 'application/pdf' });
+    } catch (e) { console.log('merge failed', e); }
+  }
+  if (VIEW !== c) return;
+  const name = (CUR + ' ' + chartName(VIEW)).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) + '.pdf';
+  SHARE_FILE = new File([out], name, { type: 'application/pdf' });
+  setShareReady(true);
+}
+
+async function shareChart() {
+  if (!SHARE_FILE) return;
+  try { await navigator.share({ files: [SHARE_FILE], title: SHARE_FILE.name }); }
+  catch (e) { if (e.name !== 'AbortError') alert('แชร์ไม่ได้: ' + e.message); }
+}
+function downloadChart() {
+  if (!SHARE_FILE) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(SHARE_FILE); a.download = SHARE_FILE.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function printChart() {
+  if (!SHARE_FILE) return;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  f.src = URL.createObjectURL(SHARE_FILE);
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(f.src); } };
+  document.body.appendChild(f); setTimeout(() => { f.remove(); }, 120000);
+}
+
+/* ซูม: ขยายภาพทันที แล้วค่อยวาดใหม่ให้คม */
+let zoomT = 0;
+function zoomBy(k) {
+  const nz = Math.max(0.5, Math.min(ZOOM * k, 4)); if (nz === ZOOM) return;
+  const r = nz / ZOOM; ZOOM = nz;
+  document.querySelectorAll('#pages canvas').forEach(cv => { const w = +cv.dataset.w * r; cv.dataset.w = w; cv.style.width = w + 'px'; });
+  clearTimeout(zoomT); zoomT = setTimeout(drawPages, 600);
+}
+function closeViewer() { DRAW++; VIEW = null; $('#viewer').classList.remove('show'); $('#pages').innerHTML = ''; SHARE_FILE = null; BLOBS = []; }
 
 /* ---------- Events ---------- */
 function openSettings() { $('#api').value = api(); $('#settings').classList.add('show'); }
@@ -320,11 +437,13 @@ $('#syncBtn').onclick = () => { localStorage.setItem('aip_api', $('#api').value.
 $('#dlBtn').onclick = downloadAll;
 $('#clearBtn').onclick = async () => { for (const k of await pdfKeys()) await pdfDel(k); CACHED.clear(); $('#prog').textContent = 'ลบ chart ในเครื่องแล้ว'; render(); };
 $('#q').oninput = renderList;
-$('#menuBtn').onclick = () => $('#aside').classList.toggle('open');
+function setMenu(open) { $('#aside').classList.toggle('open', open); $('#scrim').classList.toggle('show', open); }
+$('#menuBtn').onclick = () => setMenu(!$('#aside').classList.contains('open'));
+$('#scrim').onclick = () => setMenu(false);
 $('#list').onclick = e => {
   const b = e.target.closest('[data-icao]'); if (!b) return;
   CUR = b.dataset.icao; OPEN_CAT = null; localStorage.setItem('aip_cur', CUR);
-  $('#aside').classList.remove('open'); render(); $('#detail').scrollTop = 0;
+  setMenu(false); render(); $('#detail').scrollTop = 0;
 };
 $('#detail').onclick = e => {
   const c = e.target.closest('[data-cat]');
@@ -332,9 +451,12 @@ $('#detail').onclick = e => {
   const ch = e.target.closest('[data-chart]');
   if (ch) openChart(DATA.airports.find(x => x.icao === CUR).charts[+ch.dataset.chart]);
 };
-$('#vClose').onclick = () => { $('#viewer').classList.remove('show'); $('#pages').innerHTML = ''; };
-$('#zIn').onclick = () => { ZOOM = Math.min(ZOOM * 1.5, 4); drawPages(); };
-$('#zOut').onclick = () => { ZOOM = Math.max(ZOOM / 1.5, 0.5); drawPages(); };
+$('#vClose').onclick = closeViewer;
+$('#zIn').onclick = () => zoomBy(1.5);
+$('#zOut').onclick = () => zoomBy(1 / 1.5);
+$('#shareBtn').onclick = shareChart;
+$('#dlChart').onclick = downloadChart;
+$('#printChart').onclick = printChart;
 
 /* ---------- Start ---------- */
 (async function start() {
