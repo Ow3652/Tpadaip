@@ -467,22 +467,37 @@ async function buildPages(my) {
   BASEW = Math.max(200, Math.min(box.clientWidth - 20, 1400));
   for (const { p, blob } of BLOBS) {
     if (!blob) { layer.insertAdjacentHTML('beforeend', '<div class="box warn">หน้า ' + esc(p.page) + ' ยังไม่ได้เก็บในเครื่อง และโหลดไม่ได้ตอนนี้</div>'); continue; }
-    const doc = await lib.getDocument({ data: await blob.arrayBuffer() }).promise;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    // ภาพสแกนขนาดใหญ่ (เช่น 9921×14034 px): แตกแบบย่อขนาดเอง เพราะ pdf.js บน iPad หน่วยความจำไม่พอ
+    let scan = null, scanFail = false;
+    await loadLib('lib/bigimage.js');
+    if (BigImage.maybeBig(bytes)) {
+      layer.insertAdjacentHTML('beforeend', '<div class="sub" id="scanMsg">กำลังเตรียมภาพ chart ขนาดใหญ่…</div>');
+      try { await loadLib('lib/pdf-lib.min.js'); scan = await BigImage.decode(blob); } catch (e) { console.log('bigimage', e); scanFail = true; }
+      const m = document.getElementById('scanMsg'); if (m) m.remove();
+      if (my !== DRAW) return;
+    }
+    const doc = await lib.getDocument({ data: bytes, maxImageSize: BigImage.BIG }).promise;
     for (let i = 1; i <= doc.numPages; i++) {
       if (my !== DRAW) return;
       const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });
       const wrap = document.createElement('div'); wrap.className = 'pg';
       const base = document.createElement('canvas'); base.className = 'base';
       wrap.appendChild(base); layer.appendChild(wrap);
-      const P = { pg, w: v1.width, h: v1.height, wrap, base, hi: null, task: null };
+      const P = { pg, w: v1.width, h: v1.height, wrap, base, hi: null, task: null, noDetail: !!scan };
       PAGES.push(P); sizePage(P);
-      // ภาพพื้น: ไม่เกิน ~8 ล้านพิกเซล (ไม่ให้ iPad หน่วยความจำเต็ม)
-      const s = Math.min(BASEW * DPR() / v1.width, Math.sqrt(8e6 / (v1.width * v1.height)));
+      // ภาพพื้น: ไม่เกิน ~8 ล้านพิกเซล (ไม่ให้ iPad หน่วยความจำเต็ม); ถ้ามีภาพสแกน ใช้ความละเอียดของภาพนั้น
+      const s = scan ? Math.min(scan.width / v1.width, Math.sqrt(12e6 / (v1.width * v1.height)))
+                     : Math.min(BASEW * DPR() / v1.width, Math.sqrt(8e6 / (v1.width * v1.height)));
       const vp = pg.getViewport({ scale: s });
       base.width = Math.floor(vp.width); base.height = Math.floor(vp.height);
-      await pg.render({ canvasContext: base.getContext('2d'), viewport: vp }).promise;
+      const ctx = base.getContext('2d');
+      if (scan) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, base.width, base.height); ctx.drawImage(scan, 0, 0, base.width, base.height); }
+      // ส่วนอื่นของหน้า (ตัวหนังสือ/เส้นที่ไม่ใช่ภาพสแกน) วาดทับด้วย pdf.js
+      await pg.render({ canvasContext: ctx, viewport: vp, background: scan ? 'rgba(0,0,0,0)' : undefined }).promise;
       P.baseRes = base.width / BASEW; // พิกเซลต่อ CSS px ที่ ZOOM 1
     }
+    if (scanFail) layer.insertAdjacentHTML('beforeend', '<div class="box warn">ภาพ chart นี้ใหญ่เกินกว่าจะแสดงในแอปได้ — กด "แชร์ / พิมพ์ / บันทึก" แล้วเปิดด้วยแอปอื่น เช่น Files หรือ Books</div>');
   }
   scheduleDetail();
 }
@@ -510,7 +525,7 @@ function renderDetailTiles() {
   PAGES.forEach(P => {
     const wr = P.wrap.getBoundingClientRect();
     const x0 = Math.max(wr.left, br.left), y0 = Math.max(wr.top, br.top), x1 = Math.min(wr.right, br.right), y1 = Math.min(wr.bottom, br.bottom);
-    if (x1 <= x0 || y1 <= y0 || P.baseRes / ZOOM >= dpr * 0.95) { clearHi(P); return; }
+    if (P.noDetail || x1 <= x0 || y1 <= y0 || P.baseRes / ZOOM >= dpr * 0.95) { clearHi(P); return; }
     const rx = Math.floor(x0 - wr.left), ry = Math.floor(y0 - wr.top), rw = Math.ceil(x1 - x0), rh = Math.ceil(y1 - y0);
     let d = dpr; if (rw * rh * d * d > 12e6) d = Math.sqrt(12e6 / (rw * rh));
     const scale = (wr.width / P.w) * d, vp = P.pg.getViewport({ scale });
