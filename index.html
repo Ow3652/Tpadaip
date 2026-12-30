@@ -154,6 +154,14 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-
 
 <script>
 'use strict';
+/* เส้นจุดใน chart (เช่น เส้นทาง VFR ของ VTBD/VTBS) เขียนเป็นเส้นยาวศูนย์ปลายมน — PDF วาดเป็นจุด แต่ canvas ข้ามไป
+   จึงเลื่อนปลายเส้นออก 0.01 หน่วย ให้ canvas วาดปลายมนเป็นจุดได้ */
+(function () {
+  const P = CanvasRenderingContext2D.prototype; if (P.__dotFix) return; P.__dotFix = 1;
+  const mv = P.moveTo, ln = P.lineTo;
+  P.moveTo = function (x, y) { this.__lx = x; this.__ly = y; return mv.call(this, x, y); };
+  P.lineTo = function (x, y) { if (x === this.__lx && y === this.__ly) x += 0.01; this.__lx = x; this.__ly = y; return ln.call(this, x, y); };
+})();
 /* โหลดไลบรารีเฉพาะตอนต้องใช้ (หน้าแรกเปิดเร็วขึ้น) */
 const libs = {};
 function loadLib(src) {
